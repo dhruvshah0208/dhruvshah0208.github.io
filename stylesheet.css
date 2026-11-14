@@ -367,28 +367,3 @@ pre.bibtex {
         flex-direction: column;
     }
 }
-
-/* Popup shown for links to unreleased work */
-dialog.notice {
-    max-width: 420px;
-    padding: 20px 24px;
-    border: 1px solid var(--rule);
-    border-radius: 6px;
-    background-color: var(--bg);
-    color: var(--text);
-}
-
-dialog.notice::backdrop {
-    background-color: rgba(0, 0, 0, 0.4);
-}
-
-dialog.notice form {
-    text-align: right;
-}
-
-dialog.notice button {
-    border: none;
-    font: inherit;
-    color: inherit;
-    cursor: pointer;
-}

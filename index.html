@@ -44,7 +44,7 @@
 
         <p>I started out in robust control of neural feedback loops, deriving stability certificates and controller synthesis methods for systems with neural networks in the loop. From there I moved to the Koopman approximation side, developing principal-vector methods that prune large dictionaries (including kernel dictionaries) down to accurate, nearly invariant subspaces.</p>
 
-        <p>More recently, I have turned these ideas toward generative modeling. Flow-based generative models transport noise to data along the trajectories of a learned dynamical system, and flow maps learn to jump directly between points on those trajectories, enabling generation in just a few steps. Because a flow map is itself the solution operator of a dynamical system, Koopman theory gives a natural way to structure it. Read more in <a class="kfm-link" href="#" data-track="kfm-preprint">Koopman Flow Maps</a>. </p>
+        <p>More recently, I have turned these ideas toward generative modeling. Flow-based generative models transport noise to data along the trajectories of a learned dynamical system, and flow maps learn to jump directly between points on those trajectories, enabling generation in just a few steps. Because a flow map is itself the solution operator of a dynamical system, Koopman theory gives a natural way to structure it. Read more in <a href="files/KFM-L4DC-full.pdf">Koopman Flow Maps</a>. </p>
 
         <p>My current research focuses on applying these Koopman-inspired architectures to flow language models and world models, where the same structure could make few-step generation of text and of future states more accurate and efficient. More broadly, I am interested in bringing tools from dynamical systems and control to problems in generative AI and robotics, where structure can make learned models more accurate, interpretable, and efficient.</p>
 
@@ -54,11 +54,12 @@
         <h2>Publications and preprints</h2>
 
         <div class="entry highlight">
-            <a class="entry-media kfm-link" href="#" data-track="kfm-preprint" style="background-image: url('images/thumbs/kfm.png');"></a>
+            <a class="entry-media" href="files/KFM-L4DC-full.pdf" style="background-image: url('images/thumbs/kfm.png');"></a>
             <div class="entry-text">
-                <a class="entry-title kfm-link" href="#" data-track="kfm-preprint">Koopman Flow Maps: Mode Structure for Flow Map Matching</a><br>
+                <a class="entry-title" href="files/KFM-L4DC-full.pdf">Koopman Flow Maps: Mode Structure for Flow Map Matching</a><br>
                 <strong>Dhruv Shah</strong>, Jorge Cort&eacute;s<br>
-                <span class="status">In preparation</span><br>
+                <span class="venue">Learning for Dynamics and Control (L4DC), 2027</span> <span class="status">(submitted)</span><br>
+                <a class="btn" href="files/KFM-L4DC-full.pdf">Paper</a>
                 <p>A Koopman-structured flow-map parametrization for few-step generation that beats its unstructured counterpart at every NFE on CIFAR-10 and CelebA-HQ.</p>
             </div>
         </div>
@@ -157,24 +158,6 @@
         <p>You are welcome to contact me about my research! My email is <strong>dhshah</strong> [at] <strong>ucsd</strong> [dot] <strong>edu</strong>.</p>
 
     </div>
-
-    <dialog id="kfm-dialog" class="notice">
-        <p>The <strong>Koopman Flow Maps</strong> preprint will be uploaded in a few days. In the meantime, you can read the <a href="https://ucsdcloud-my.sharepoint.com/:b:/g/personal/dhshah_ucsd_edu/IQAed_pjOpaMQ6L2ei7CusUEAWelhe1qnV8_kYA5zJnMPO4?e=GQ7Obz" data-track="kfm-draft">password-protected draft</a>, or request the password or a copy via <a href="#contact">email</a>.</p>
-        <form method="dialog"><button class="btn">Close</button></form>
-    </dialog>
-
-    <script>
-        var kfmDialog = document.getElementById('kfm-dialog');
-        document.querySelectorAll('.kfm-link').forEach(function (link) {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                kfmDialog.showModal();
-            });
-        });
-        kfmDialog.querySelector('a[href="#contact"]').addEventListener('click', function () {
-            kfmDialog.close();
-        });
-    </script>
 
     <div class="footer">
         <div class="footer-content">
