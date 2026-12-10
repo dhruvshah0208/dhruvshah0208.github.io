@@ -189,6 +189,17 @@
     text-align: center; padding: 1rem;
   }
 
+  /* ---- sample grids and mode energy maps ---- */
+  .samples { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem 1rem; margin: 1.4rem 0 .4rem; }
+  .samples figure { margin: 0; }
+  .samples img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+  .samples .lbl { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .06em; color: var(--ink-2); margin-bottom: .3rem; }
+  .samples-head { font-weight: 600; font-size: .92rem; margin: 2rem 0 0; }
+  .energy { display: flex; flex-wrap: wrap; gap: 1rem 1.6rem; margin: 2.2rem 0 0; }
+  .energy figure { margin: 0; text-align: center; }
+  .energy img { width: 10rem; height: 10rem; image-rendering: pixelated; display: block; border: 1px solid var(--rule); }
+  .energy .lbl { font-size: .8rem; color: var(--ink-2); margin-top: .35rem; }
+
   /* ---- HTML diagrams (redrawn from the paper's TikZ figures) ---- */
   .diagram { margin: 2.2rem 0; }
   .chain { display: flex; flex-wrap: wrap; align-items: stretch; gap: .4rem 0; }
@@ -316,12 +327,11 @@
   <h1>Koopman Flow Maps: Mode Structure for Flow Map Matching</h1>
   <div class="authors">
     <p><span class="au"><a href="../../">Dhruv Shah</a><sup class="afn">1</sup></span><span class="au"><a href="https://carmenere.ucsd.edu/jorge/">Jorge Cort&eacute;s</a><sup class="afn">1</sup></span></p>
-    <p class="auth-note"><sup class="afn">1</sup>Contextual Robotics Institute, UC San Diego</p>
+    <p class="auth-note"><sup class="afn">1</sup>Contextual Robotics Institute and Department of Mechanical and Aerospace Engineering, UC San Diego</p>
   </div>
-  <!-- TODO: point these at the paper and code once they are public -->
   <p class="paper-link">
-    <a href="#">Paper (arXiv)</a>
-    <a href="#">Code</a>
+    <a href="https://arxiv.org/abs/2612.14356">Paper (arXiv)</a>
+    <a href="https://github.com/dhruvshah0208/koopman-flow-maps">Code</a>
     <a href="#citation">BibTeX</a>
   </p>
 </header>
@@ -334,37 +344,40 @@
 <div class="tldr">
   <span class="tldr-label">TL;DR</span>
   <p class="tldr-q">
-    Q: Flow maps generate samples in one or a few steps, but they are trained as unstructured networks of two times.
-    Does giving the flow map algebraic structure help, without costing expressivity?
+    Q: Can Koopman structure in flow map matching yield interpretable models while matching or improving the sample quality of
+    unstructured approaches?
   </p>
   <ul>
     <li>
-      <strong>Gap:</strong> Every flow-map objective (Lagrangian, Eulerian, progressive, MeanFlow) is stated for an arbitrary
-      two-time network, typically a DiT conditioned on both times. The flow map's defining semigroup property is enforced only
-      through the loss, never by the architecture.
+      <strong>Gap:</strong> Flow map matching methods (Lagrangian, Eulerian and progressive self-distillation, MeanFlow) all
+      parametrize the flow map with an unstructured network, typically a DiT conditioned on both the start and the end time.
     </li>
     <li>
       <strong>Method:</strong> Koopman Flow Maps (KFMs) write the flow map as
-      <span class="tex">X_{s,t}(x) = x + M\,\Psi(\Lambda, t-s)\,\Phi(x,s)</span>: a backbone <span class="tex">\Phi</span> that sees only
-      the departure time <span class="tex">s</span>, a learned spectrum <span class="tex">\Lambda</span>, and a closed-form diagonal
-      kernel <span class="tex">\Psi</span> that carries the features to any arrival time <span class="tex">t</span>. The semigroup
-      structure holds by construction. KFMs train from scratch, with no pretrained flow model.
+      <span class="tex">X_{s,t}(x) = x + M\,\Psi(\Lambda, t-s)\,\Phi(x,s)</span>, obtained from a Koopman mode decomposition: a learned
+      feature map <span class="tex">\Phi</span> that sees only the start time <span class="tex">s</span>, a learned diagonal spectrum
+      <span class="tex">\Lambda</span>, a closed-form diagonal kernel <span class="tex">\Psi</span> through which alone the end time
+      <span class="tex">t</span> enters, and a matrix of Koopman modes <span class="tex">M</span>. KFMs train from scratch.
     </li>
     <li>
-      <strong>Theory:</strong> This is exactly the structure a finite-dimensional Koopman representation forces on a flow map, and
-      it costs no expressivity on compact domains. Under it, the Lagrangian, Eulerian, progressive and mean-flow residuals are all
-      projections of a single self-consistency defect.
+      <strong>Theory:</strong> A flow map admits an exact finite-dimensional Koopman representation if and only if it is time&ndash;state
+      separable. Under the KFM parametrization, the Lagrangian, Eulerian and progressive residuals all derive from a single
+      self-consistency metric, which mirrors the invariance-based objectives of data-driven Koopman learning.
     </li>
     <li>
-      <strong>Results:</strong> With matched data, backbone, loss and training budget, k-iMF beats its unstructured iMF counterpart
-      at every NFE from 1 to 64 on class-conditional CIFAR-10 and unconditional CelebA-HQ 256. At 2 NFE, k-iMF already has a lower
-      FID than iMF at 64 NFE.
+      <strong>Results:</strong> With matched data, backbone, loss and training budget, KFMs are competitive at 1 NFE and improve on
+      their unstructured counterparts as the NFEs grow, on class-conditional CIFAR-10 and unconditional CelebA-HQ 256. k-iMF gives
+      the best FID throughout, and k-LSD trains 1.5&times; faster than LSD.
+    </li>
+    <li>
+      <strong>Interpretability:</strong> The learned modes of a one-step KFM split into dead, noise-canceling, structure and detail
+      modes, each of which can be measured or removed on its own.
     </li>
   </ul>
   <p class="tldr-one">
-    <strong>One-line summary:</strong> Writing the flow map in Koopman form, so that the arrival time enters only through a
-    closed-form kernel, is a better inductive bias for few-step generation, and it unifies the self-distillation losses as views of
-    one defect.
+    <strong>One-line summary:</strong> Writing the flow map as a Koopman mode decomposition, so that the end time enters only through
+    a closed-form kernel, is a better inductive bias for few-step generation, unifies the self-distillation losses through one
+    self-consistency metric, and makes the learned generator interpretable.
   </p>
 </div>
 
@@ -378,10 +391,10 @@
   </figure>
 </div>
 <figcaption>
-  <span class="fignum">Figure 1.</span> <strong>KFMs beat unstructured flow maps at every NFE.</strong>
-  At 2 NFE, k-iMF already reaches a lower FID than iMF at 64 NFE on both datasets. The two arms differ only
-  in the flow-map structure: same data, backbone, training budget and loss, both trained from scratch.
-  FID on 50,000 samples; CIFAR-10 is class-conditional (<span class="tex">w = 1.5</span>), CelebA-HQ unconditional.
+  <span class="fignum">Figure 1.</span> <strong>k-iMF vs. iMF.</strong>
+  The KFM is competitive at 1 NFE and has the lower FID at every NFE from 2 on, on both datasets. The two arms differ only
+  in the flow-map parametrization: same data, backbone, training budget and loss, both trained from scratch.
+  FID on 50,000 samples with a uniform schedule; CIFAR-10 is class-conditional (<span class="tex">w = 1.5</span>), CelebA-HQ unconditional.
 </figcaption>
 
 <!-- =================================================================== primer -->
@@ -419,8 +432,9 @@
 
   <h3>Flow maps</h3>
   <p>
-    A <strong>flow map</strong><span class="cite"><a href="#ref4">[4]</a><a href="#ref5">[5]</a><a href="#ref6">[6]</a></span>, also
-    known as a consistency model<span class="cite"><a href="#ref7">[7]</a></span>, removes this cost. It learns the two-time map
+    A <strong>flow map</strong><span class="cite"><a href="#ref4">[4]</a><a href="#ref5">[5]</a><a href="#ref6">[6]</a></span>
+    removes this cost. Consistency models<span class="cite"><a href="#ref7">[7]</a></span> learn the one-time map to the data
+    endpoint <span class="tex">t = 1</span>; a flow map learns the full two-time map
     <span class="tex">X_{s,t}</span> that jumps directly between any two points on the same trajectory,
     <span class="tex">X_{s,t}(x_s) = x_t</span>, so a sample takes as little as one network call,
     <span class="tex">x_1 = X_{0,1}(x_0)</span>. The usual parametrization writes the map through an average velocity,
@@ -433,7 +447,7 @@
   <ul>
     <li><strong>Lagrangian</strong> (an ODE along trajectories): <span class="tex">\partial_t X_{s,t}(x) = v_{t,t}\big(X_{s,t}(x)\big)</span>.</li>
     <li><strong>Eulerian</strong> (a transport PDE): <span class="tex">\partial_s X_{s,t}(x) + \partial_x X_{s,t}(x)\, v_{s,s}(x) = 0</span>.</li>
-    <li><strong>Semigroup</strong> (two jumps equal one): <span class="tex">X_{u,t}\big(X_{s,u}(x)\big) = X_{s,t}(x)</span> for all <span class="tex">s \le u \le t</span>.</li>
+    <li><strong>Progressive</strong> (two jumps equal one): <span class="tex">X_{u,t}\big(X_{s,u}(x)\big) = X_{s,t}(x)</span> for all <span class="tex">s \le u \le t</span>.</li>
   </ul>
   <figure class="diagram">
     <svg class="inline-fig" viewBox="0 0 560 170" role="img" aria-label="A dashed trajectory from noise to data with points x_s, x_u and x_t. Two blue arcs jump from x_s to x_u and from x_u to x_t; one green arc jumps directly from x_s to x_t.">
@@ -463,16 +477,17 @@
   <p>
     Each condition becomes a squared residual, giving the three self-distillation losses of
     Boffi et al.<span class="cite"><a href="#ref5">[5]</a></span>: <strong>LSD</strong> (Lagrangian), <strong>ESD</strong> (Eulerian)
-    and <strong>PSD</strong> (progressive, from the semigroup condition). The map is trained with no teacher: a fixed fraction of
+    and <strong>PSD</strong> (progressive). The map is trained with no teacher: a fixed fraction of
     each batch lies on the diagonal <span class="tex">s = t</span> and is trained by flow matching, and the rest lies off it and is
     trained by one of these losses, bootstrapping from the current diagonal. MeanFlow and improved MeanFlow
     (iMF)<span class="cite"><a href="#ref6">[6]</a><a href="#ref8">[8]</a></span> are close relatives of ESD and are among the
     strongest one-step image generators.
   </p>
   <figure class="paper-fig">
-    <img src="figures/training_square.png" alt="The unit square of (s, t) pairs: the diagonal is trained by flow matching with 75 percent of each batch, and the off-diagonal by self-distillation with 25 percent" loading="lazy" style="max-width:min(36rem,100%)">
-    <figcaption>Where the training pairs <span class="tex">(s,t)</span> are drawn. The diagonal (75% of each batch) is trained by
-    ordinary flow matching; off-diagonal pairs (25%) are trained by PSD, LSD or ESD.</figcaption>
+    <img src="figures/training_square.png" alt="The unit square of (s, t) pairs: the diagonal is trained by flow matching, and the off-diagonal by self-distillation; the example split is 75 percent and 25 percent" loading="lazy" style="max-width:min(36rem,100%)">
+    <figcaption>Where the training pairs <span class="tex">(s,t)</span> are drawn. Diagonal pairs are trained by ordinary flow
+    matching; off-diagonal pairs are trained by PSD, LSD or ESD. The figure shows a 75/25 split; in our experiments the diagonal
+    fraction is 0.5, except for LSD on CIFAR-10, which uses 0.75.</figcaption>
   </figure>
   </details>
 </section>
@@ -486,21 +501,25 @@
     <h2>The missing piece: structure</h2>
   </div>
   <p>
-    How to <em>train</em> a flow map is by now well understood. What is missing is a structured <em>architecture</em>. Every
-    self-distillation objective is stated for an arbitrary two-time network <span class="tex">X^{\theta}_{s,t}</span>, typically a
-    Diffusion Transformer (DiT)<span class="cite"><a href="#ref9">[9]</a></span> with both times fed in as conditioning. The
-    semigroup property that defines a flow map is enforced only through the loss, and each new arrival time costs a full backbone
-    pass. We ask:
+    How to <em>train</em> a flow map is by now well understood. What is missing is a structured <em>parametrization</em>. Every
+    self-distillation objective is stated for an unstructured two-time network <span class="tex">X^{\theta}_{s,t}</span>, typically a
+    Diffusion Transformer (DiT)<span class="cite"><a href="#ref9">[9]</a></span> conditioned on both the start and the end time. The
+    only structure imposed is the average-velocity form <span class="tex">X^{\theta}_{s,t}(x) = x + (t-s)\,v^{\theta}_{s,t}(x)</span>.
+  </p>
+  <p>
+    Koopman operator theory offers a principled alternative. The Koopman operator of a nonlinear system acts linearly on observables,
+    and a finite-dimensional Koopman representation evolves its observables linearly, in closed form. If the velocity can be
+    reconstructed from those observables, learning such a representation gives the flow map, and its linearity imposes structure that
+    can be exploited for interpretability, fine-tuning and faster inference. We ask:
   </p>
   <blockquote class="question">
-    Does imposing algebraic structure on <span class="tex">X^{\theta}_{s,t}</span> supply a useful inductive bias, without giving up
-    the expressivity of an unstructured network?
+    Can Koopman structure in flow map matching yield interpretable models while matching or improving the sample quality of
+    unstructured approaches?
   </blockquote>
   <p>
-    Our answer is the Koopman Flow Map. The backbone sees only the departure time <span class="tex">s</span>, and the arrival time
+    Our answer is the Koopman Flow Map. The feature map sees only the start time <span class="tex">s</span>, and the end time
     <span class="tex">t</span> enters only through a closed-form kernel <span class="tex">\Psi(\Lambda, t-s)</span> built from a learned
-    diagonal spectrum <span class="tex">\Lambda</span>. Because <span class="tex">\Psi(\Lambda,\tau_1)\,\Psi(\Lambda,\tau_2)</span> composes
-    like a semigroup, the structure is there by construction rather than by penalty.
+    diagonal spectrum <span class="tex">\Lambda</span>.
   </p>
   <figure class="paper-fig">
     <img src="figures/dit_vs_kfm.png" style="max-width:min(54rem,100%)" alt="Left: a DiT conditioned on both s and t through adaLN in every block and the final layer. Right: the same DiT conditioned on s only produces features Phi, which pass through the kernel Psi(Lambda, t minus s), where t enters, and then the linear modes M." loading="lazy">
@@ -545,51 +564,52 @@
 
   <h3>Finite-dimensional representations</h3>
   <p>
-    <span class="tex">K^{\tau}_{\mathrm{ext}}</span> is linear but infinite-dimensional. In practice one needs a finite-dimensional
-    representation that is both <em>expressive</em>, containing the state <span class="tex">x</span> itself, and <em>accurate</em>,
-    capturing the flow. Finding one is the central problem of Koopman learning, approached with fixed
-    dictionaries<span class="cite"><a href="#ref12">[12]</a><a href="#ref14">[14]</a></span> or learned
-    ones<span class="cite"><a href="#ref13">[13]</a></span>. The key claim of this section is:
+    <span class="tex">\mathcal{L}_{\mathrm{ext}}</span> is linear but acts on an infinite-dimensional function space, so in practice it
+    is approximated on a finite-dimensional subspace <span class="tex">\mathcal{W}</span>, a <em>finite-dimensional Koopman
+    representation</em>. A useful one must be <em>expressive</em>, containing the velocity field (each
+    <span class="tex">(u_s)_i \in \mathcal{W}</span>) so that the dynamics can be recovered, and <em>accurate</em>, approximately
+    invariant under <span class="tex">\mathcal{L}_{\mathrm{ext}}</span> so that the linear evolution tracks the true one. The two
+    requirements can conflict. Finding such a representation is the central problem of Koopman learning, and in general it can only be
+    achieved approximately<span class="cite"><a href="#ref12">[12]</a><a href="#ref13">[13]</a><a href="#ref14">[14]</a></span>.
   </p>
-  <blockquote class="question">
-    Learning a finite-dimensional Koopman representation is just as expressive as learning a flow map.
-  </blockquote>
-  <p>Two results support it. The first identifies the right structure:</p>
+  <p>Which flow maps admit an <em>exact</em> finite-dimensional Koopman representation? The answer is a simple structural property:</p>
   <div class="theorem">
-    <p><span class="lead">Definition (time&ndash;state separability).</span>A flow map is <em>time&ndash;state separable (TSS) of
-    rank <span class="tex">r</span></em> if there are <span class="tex">A:\mathbb{R}\to\mathbb{C}^{d\times r}</span> and
-    <span class="tex">B:\mathbb{R}^d\times\mathbb{R}\to\mathbb{C}^{r}</span> with
-    <span class="tex">X_{s,t}(x) = A(t-s)\,B(x,s)</span> for all <span class="tex">(s,t,x)</span>.</p>
+    <p><span class="lead">Definition 1 (time&ndash;state separability).</span>A two-time function is <em>time&ndash;state separable
+    (TSS)</em> if there are an integer <span class="tex">r \ge 1</span> and continuous <span class="tex">A:\mathbb{R}\to\mathbb{C}^{d\times r}</span>
+    and <span class="tex">B:\mathbb{R}^d\times\mathbb{R}\to\mathbb{C}^{r}</span> with
+    <span class="tex">Y_{s,t}(x) = A(t-s)\,B(x,s)</span> for all <span class="tex">(s,t,x)</span>. Its TSS rank is the smallest such
+    <span class="tex">r</span>.</p>
   </div>
+  <p>
+    The simplest example is a linear time-invariant system <span class="tex">\dot x = Fx</span>, whose flow map
+    <span class="tex">e^{F(t-s)}x</span> is TSS of rank <span class="tex">d</span>.
+  </p>
   <div class="theorem">
-    <p><span class="lead">Theorem 1 <span class="ref">(informal)</span>.</span>If the flow map is TSS of rank <span class="tex">r</span>,
-    it has an exact Koopman representation of dimension at most <span class="tex">r</span> that contains the state. Conversely, every
-    exact finite-dimensional Koopman representation containing the state is TSS. Finding a TSS flow map is therefore equivalent to
-    finding a finite-dimensional Koopman representation.</p>
+    <p><span class="lead">Theorem 2 <span class="ref">(TSS flow maps and Koopman representations)</span>.</span>If
+    <span class="tex">X_{s,t}</span> is TSS of rank <span class="tex">r</span> and a flow map of the ODE, then the Koopman orbit of the
+    state is a finite-dimensional Koopman representation of dimension at most <span class="tex">r</span> that is invariant under
+    <span class="tex">\mathcal{L}_{\mathrm{ext}}</span> and contains the velocity field. Conversely, if
+    <span class="tex">\mathcal{W}</span> is an <span class="tex">m</span>-dimensional Koopman invariant subspace containing the velocity
+    field, the corresponding flow map is TSS of rank at most <span class="tex">d+m</span>.</p>
   </div>
-  <p>The second says that imposing this structure costs nothing on a compact domain:</p>
-  <div class="theorem">
-    <p><span class="lead">Theorem 2 <span class="ref">(informal)</span>.</span>Let <span class="tex">\mathcal{X}\subset\mathbb{R}^d</span>
-    be compact and <span class="tex">X_{s,t}</span> continuous on <span class="tex">[0,1]^2\times\mathcal{X}</span>. For every
-    <span class="tex">\varepsilon > 0</span> there is a TSS flow map of finite rank, with continuous <span class="tex">A</span> and
-    <span class="tex">B</span>, such that</p>
-    <div class="eqbox"><span class="tex" data-display="1">\sup_{s,t\in[0,1],\;x\in\mathcal{X}} \big\| X_{s,t}(x) - A(t-s)\,B(x,s) \big\| < \varepsilon .</span></div>
-  </div>
+  <p>
+    So the dynamics admit an exact finite-dimensional Koopman representation if and only if their flow map is TSS. Not every flow map
+    is: a linear time-varying system <span class="tex">\dot x = F(t)x</span> generally is not, and for such systems every
+    finite-dimensional Koopman representation is necessarily approximate. Whether TSS flow maps are dense among continuous flow maps is
+    an open question; empirically, we learn approximate representations with good generative performance.
+  </p>
   <figure class="diagram">
     <div class="chain">
-      <div class="node"><strong>Flow map</strong><span class="tex">X_{s,t}(x)</span></div>
-      <div class="edge">approx.<br>Thm 2<span class="arrow">&rarr;</span></div>
-      <div class="node"><strong>TSS map</strong><span class="tex">A(t-s)\,B(x,s)</span></div>
-      <div class="edge">equiv.<br>Thm 1<span class="arrow">&harr;</span></div>
-      <div class="node"><strong>Koopman rep.</strong><span class="tex">K^{\sigma}_{\mathrm{ext}}\mathcal{W}\subseteq\mathcal{W}\ni x</span></div>
+      <div class="node"><strong>TSS flow map</strong><span class="tex">A(t-s)\,B(x,s)</span></div>
+      <div class="edge">equiv.<br>Thm 2<span class="arrow">&harr;</span></div>
+      <div class="node"><strong>Koopman rep.</strong><span class="tex">\mathcal{L}_{\mathrm{ext}}\mathcal{W}\subseteq\mathcal{W}\ni u_s</span></div>
       <div class="edge">eigen-<br>basis<span class="arrow">&rarr;</span></div>
       <div class="node goal"><strong>KFM</strong><span class="tex">x + M\Psi(\Lambda,t-s)\Phi(x,s)</span></div>
     </div>
-    <figcaption><span class="fignum">Figure 3.</span> <strong>Why a Koopman parametrization loses no expressivity.</strong> Any
-    continuous flow map on a compact domain is approximated to within <span class="tex">\varepsilon</span> by a TSS flow map
-    (Theorem 2). TSS flow maps are exactly those with a finite-dimensional Koopman representation <span class="tex">\mathcal{W}</span>
-    that contains the state (Theorem 1). Choosing an eigenbasis of that representation gives the KFM (green), which is itself TSS of
-    rank <span class="tex">d+m</span>.</figcaption>
+    <figcaption><span class="fignum">Figure 3.</span> <strong>From time&ndash;state separability to the KFM.</strong> TSS flow maps
+    are exactly those with a finite-dimensional Koopman representation <span class="tex">\mathcal{W}</span> that contains the velocity
+    (Theorem 2). Choosing an eigenbasis of that representation gives the KFM (green), which is itself TSS of rank at most
+    <span class="tex">d+m</span>.</figcaption>
   </figure>
 </section>
 
@@ -599,44 +619,45 @@
     <h2>The Koopman flow-map parametrization</h2>
   </div>
   <p>
-    Theorem 1 says which flow maps admit a finite-dimensional Koopman representation, but leaves <span class="tex">A</span> and
-    <span class="tex">B</span> unstructured. Using one more piece of structure, a basis of eigenfunctions, gives a much more specific
-    form. Suppose the representation is spanned by <span class="tex">m</span> eigenfunctions
-    <span class="tex">\Phi = (\phi_1,\dots,\phi_m)^{\top}</span> of <span class="tex">\mathcal{L}_{\mathrm{ext}}</span> with eigenvalues
-    <span class="tex">\Lambda = \mathrm{diag}(\lambda_1,\dots,\lambda_m)</span>. Since it contains the state, there is a readout
-    <span class="tex">x = C\,\Phi(x,s)</span>, and applying the generator to both sides gives the velocity as a combination of the
-    same eigenfunctions, the <strong>Koopman mode decomposition</strong>:
+    Theorem 2 says which flow maps admit a finite-dimensional Koopman representation, but the TSS form places no structure on
+    <span class="tex">A</span> and <span class="tex">B</span>. If the generator restricted to the representation is diagonalizable, the
+    lag dependence <span class="tex">A(t-s)</span> has a closed form, which makes the flow map cheap to evaluate for any lag. (Diagonal
+    state-space structure of this kind is also central to modern deep state-space sequence models.)
   </p>
-  <div class="eqbox"><span class="tex" data-display="1">u_s(x) = \mathcal{L}_{\mathrm{ext}}\, x = C\Lambda\,\Phi(x,s) =: M\,\Phi(x,s) .</span></div>
+  <div class="theorem">
+    <p><span class="lead">Lemma 3 <span class="ref">(flow map in a Koopman eigenbasis)</span>.</span>Let
+    <span class="tex">\mathcal{W}</span> be spanned by <span class="tex">m</span> <span class="tex">C^1</span> eigenfunctions
+    <span class="tex">\Phi = (\phi_1,\dots,\phi_m)^{\top}</span> of <span class="tex">\mathcal{L}_{\mathrm{ext}}</span>, with
+    <span class="tex">\Lambda = \mathrm{diag}(\lambda_1,\dots,\lambda_m)</span>. If <span class="tex">\mathcal{W}</span> contains the
+    velocity, <span class="tex">u_s(x) = M\,\Phi(x,s)</span> for some <span class="tex">M \in \mathbb{C}^{d\times m}</span> (the
+    <strong>Koopman mode decomposition</strong> of the velocity), then the flow map is</p>
+    <div class="eqbox"><span class="tex" data-display="1">X_{s,t}(x) = x + M\,\Psi(\Lambda,\tau)\,\Phi(x,s), \qquad \Psi(\Lambda,\tau) = \int_0^{\tau} e^{\Lambda\sigma}\,d\sigma = \mathrm{diag}\big(\psi(\lambda_i,\tau)\big)_{i=1}^m ,</span></div>
+    <p>with <span class="tex">\tau = t-s</span>, <span class="tex">\psi(\lambda,\tau) = (e^{\lambda\tau}-1)/\lambda</span> for
+    <span class="tex">\lambda \ne 0</span> and <span class="tex">\psi(0,\tau) = \tau</span>.</p>
+  </div>
   <p>
-    Along a trajectory each eigenfunction evolves as <span class="tex">e^{\lambda_k\sigma}</span>, so integrating from
-    <span class="tex">s</span> to <span class="tex">t</span> turns the flow map into a closed-form expression in the features at the
-    <em>departure</em> time only. This is the KFM:
+    In practice the eigenpairs are unknown, so we treat <span class="tex">(M,\Lambda,\Phi)</span> as a trainable triple and define the KFM:
   </p>
-  <div class="eqbox key"><span class="tex" data-display="1">X^{\mathrm{KFM}}_{s,t}(x) \;=\; x + M\,\Psi(\Lambda,\tau)\,\Phi(x,s), \qquad \tau := t-s ,</span></div>
-  <p>with the diagonal, closed-form time kernel</p>
-  <div class="eqbox"><span class="tex" data-display="1">\Psi(\Lambda,\tau) = \int_0^{\tau} e^{\Lambda\sigma}\,d\sigma = \mathrm{diag}\big(\psi(\lambda_1,\tau),\dots,\psi(\lambda_m,\tau)\big), \qquad \psi(\lambda,\tau) = \frac{e^{\lambda\tau}-1}{\lambda} .</span></div>
+  <div class="eqbox key"><span class="tex" data-display="1">X^{\mathrm{KFM}}_{s,t}(x) \;=\; x + M\,\Psi(\Lambda,t-s)\,\Phi(x,s) .</span></div>
 
   <h3>Reading the parametrization</h3>
   <ul>
-    <li><strong>Backbone <span class="tex">\Phi(x,s)</span>:</strong> a neural network that sees the state and the departure time,
-    and nothing else.</li>
-    <li><strong>Spectrum <span class="tex">\Lambda</span>:</strong> <span class="tex">m</span> learned eigenvalues.</li>
-    <li><strong>Kernel <span class="tex">\Psi(\Lambda,\tau)</span>:</strong> the only place the arrival time enters, as
-    <span class="tex">m</span> scalar functions of the gap <span class="tex">\tau</span>. Evaluating the map at a new arrival time costs a
-    diagonal rescaling, not a second network pass.</li>
-    <li><strong>Modes <span class="tex">M</span>:</strong> a linear readout from the <span class="tex">m</span> features back to the
-    state.</li>
+    <li><strong>Feature map <span class="tex">\Phi(x,s)</span>:</strong> a neural network (a DiT conditioned on
+    <span class="tex">s</span> only) that sees the state and the start time, and nothing else.</li>
+    <li><strong>Spectrum <span class="tex">\Lambda</span>:</strong> a learned diagonal matrix, the Koopman spectrum.</li>
+    <li><strong>Kernel <span class="tex">\Psi(\Lambda,t-s)</span>:</strong> diagonal and in closed form, the only place the end time
+    enters. A single evaluation of <span class="tex">\Phi(x,s)</span> gives the map at many end times with minimal extra
+    computation.</li>
+    <li><strong>Modes <span class="tex">M</span>:</strong> a learned matrix of Koopman modes, acting as the DiT's final layer.</li>
   </ul>
   <p>
-    The KFM is TSS of rank <span class="tex">d+m</span>, with the state carried by an explicit identity block. In average-velocity form,
+    The KFM is TSS of rank at most <span class="tex">d+m</span>. In average-velocity form,
   </p>
   <div class="eqbox"><span class="tex" data-display="1">v^{\mathrm{KFM}}_{s,t}(x) = M\,\frac{\Psi(\Lambda,\tau)}{\tau}\,\Phi(x,s), \qquad \frac{\Psi(\Lambda,\tau)}{\tau} \to I_m \ \text{ as } \tau\to 0 ,</span></div>
   <p>
     so the diagonal velocity is exactly the mode decomposition, <span class="tex">v^{\mathrm{KFM}}_{s,s}(x) = M\,\Phi(x,s)</span>, and
-    is trained by flow matching as usual. In practice the eigenpairs are unknown, so <span class="tex">(M,\Lambda,\Phi)</span> is a
-    trainable triple. Eigenvalues of a real system come in conjugate pairs, which lets the whole parametrization run in real
-    arithmetic.
+    is trained by flow matching as usual. In our models the spectrum has one real eigenvalue, fixed at 0 for a constant channel,
+    and the rest in complex-conjugate pairs.
   </p>
 </section>
 
@@ -652,8 +673,8 @@
   </p>
   <div class="eqbox"><span class="tex" data-display="1">\text{induced dynamics: } \dot x = M\,\Phi(x,s), \qquad\qquad \text{KFM map: } X_{s,t}(x) = x + M\,\Psi(\Lambda,\tau)\,\Phi(x,s) .</span></div>
   <p>
-    The map is the flow of the dynamics only if <span class="tex">(\lambda_k,\phi_k)</span> really are eigenpairs. Two defects measure
-    the failure, one infinitesimal and one at finite time:
+    The KFM map need not coincide with the flow of the induced dynamics. Two <strong>self-consistency metrics</strong> (Definition 4)
+    characterize when it does, one at finite time and one infinitesimal:
   </p>
   <div class="eqbox"><span class="tex" data-display="1">\begin{aligned} r(x,s) &:= \partial_s\Phi(x,s) + \nabla_x\Phi(x,s)\cdot M\,\Phi(x,s) - \Lambda\,\Phi(x,s), \\ \eta(s,t;x) &:= e^{\Lambda\tau}\,\Phi(x,s) - \Phi\big(X_{s,t}(x),\,t\big). \end{aligned}</span></div>
   <p>
@@ -662,20 +683,22 @@
     <span class="tex">\Phi</span> actually takes at the landed point.
   </p>
   <div class="theorem">
-    <p><span class="lead">Proposition 1 <span class="ref">(self-consistency)</span>.</span>Let <span class="tex">(M,\Lambda,\Phi)</span>
-    be <span class="tex">C^1</span>. Then <span class="tex">\eta \equiv 0</span> if and only if <span class="tex">r \equiv 0</span>, and
-    when this holds, <span class="tex">X_{s,t}</span> is the exact flow map of <span class="tex">\dot x = M\Phi(x,s)</span> and
-    <span class="tex">(\lambda_k,\phi_k)_{k=1}^m</span> are eigenpairs of its extended generator.</p>
+    <p><span class="lead">Theorem 5 <span class="ref">(self-consistency)</span>.</span>Let <span class="tex">(M,\Lambda,\Phi)</span>
+    be a candidate triple with <span class="tex">\Phi</span> continuously differentiable. Then <span class="tex">\eta \equiv 0</span>
+    if and only if <span class="tex">r \equiv 0</span>, i.e. <span class="tex">(\lambda_k,\phi_k)_{k=1}^m</span> are eigenpairs of the
+    induced generator, and either implies that the KFM is the exact flow map of <span class="tex">\dot x = M\Phi(x,s)</span>. If
+    <span class="tex">M</span> has full column rank, the converse holds too, so all three statements are equivalent.</p>
   </div>
   <p>
-    The two defects vanish together, and when they do, the triple is a Koopman representation of its own flow map. Minimizing either
-    defect is therefore a natural training objective, alongside flow matching that aligns the Koopman velocity
-    <span class="tex">M\Phi(x,s)</span> with the data. Invariance is the key.
+    The two metrics vanish together, and when they do, the triple is a Koopman representation of its induced dynamics: it is
+    <em>self-consistent</em>. Minimizing either metric is therefore a natural training objective, alongside flow matching that aligns
+    the Koopman velocity <span class="tex">M\Phi(x,s)</span> with the data. The metrics closely mirror the invariance-based
+    objectives minimized in data-driven Koopman approximation.
   </p>
   <figure class="paper-fig">
     <img src="figures/self_consistency.png" alt="Top: the triple (M, Lambda, Phi) induces both a dynamics x-dot = M Phi(x, s) and a KFM map x + M Psi(Lambda, tau) Phi(x, s), joined by a double arrow labelled 'consistent?' and 'eta, r'. Bottom: two panels plotting one eigenfunction coordinate in the complex plane. Left, not self-consistent: the closed-form evolution (orange) and the landed value (blue) diverge, with gap eta at the end and different initial tangents r. Right, self-consistent: the two curves coincide." loading="lazy" style="max-width:min(48rem,100%)">
     <figcaption><span class="fignum">Figure 4.</span> <strong>Self-consistency of a candidate triple.</strong>
-    Top: a trainable triple <span class="tex">(M,\Lambda,\Phi)</span> defines both an induced dynamics and a KFM map; the defects
+    Top: a trainable triple <span class="tex">(M,\Lambda,\Phi)</span> defines both an induced dynamics and a KFM map; the metrics
     <span class="tex">\eta</span> and <span class="tex">r</span> measure whether the two agree. Bottom: one eigenfunction coordinate.
     Orange is the closed-form evolution <span class="tex">e^{\Lambda\sigma}\Phi(x,s)</span>; blue is the feature evaluated where the map
     lands, <span class="tex">\Phi(X_{s,s+\sigma}(x),\,s+\sigma)</span>. When the triple is not self-consistent (left), the curves
@@ -691,18 +714,18 @@
   </div>
   <p>
     For a black-box network, the Lagrangian residual <span class="tex">R^{L}</span>, the Eulerian residual <span class="tex">R^{E}</span>
-    and the semigroup residual <span class="tex">R^{P}</span> are three unrelated objectives. Under the KFM they are projections of the
-    same object.
+    and the progressive residual <span class="tex">R^{P}</span> are three separate objectives. Under the KFM they are all projections of
+    the self-consistency metrics.
   </p>
   <div class="theorem">
-    <p><span class="lead">Proposition 2 <span class="ref">(residual identities)</span>.</span>Under the KFM parametrization, the three
+    <p><span class="lead">Proposition 6 <span class="ref">(residual identities)</span>.</span>Under the KFM parametrization, the three
     self-distillation residuals are</p>
     <div class="eqbox"><span class="tex" data-display="1">R^{L}_{s,t}(x) = M\,\eta(s,t;x), \qquad R^{E}_{s,t}(x) = M\,\Psi(\Lambda,t-s)\,r(x,s), \qquad R^{P}_{s,u,t}(x) = M\,\Psi(\Lambda,t-u)\,\eta(s,u;x).</span></div>
   </div>
   <div class="scroller">
     <table>
       <caption>Table 1 &middot; Self-distillation residuals under the KFM</caption>
-      <thead><tr><th>Loss</th><th>Residual for any two-time network</th><th>Under KFM</th><th>Slice of the defect it sees</th></tr></thead>
+      <thead><tr><th>Loss</th><th>Residual for any two-time network</th><th>Under KFM</th><th>Metric it sees</th></tr></thead>
       <tbody>
         <tr>
           <th>LSD</th>
@@ -750,77 +773,57 @@
       </tbody>
     </table>
   </div>
-  <p class="table-note">Orange: the part of the interval where the loss sees the defect. Dashed: carried to <span class="tex">t</span> by the kernel.</p>
-  <p>Three consequences follow.</p>
-  <ul>
-    <li><strong>One defect, three projections.</strong> LSD, ESD and PSD all drive the triple towards self-consistency
-    (Proposition 1). They differ only in whether they see the finite-time defect <span class="tex">\eta</span> or its infinitesimal
-    version <span class="tex">r</span>, and in which time factor multiplies it. The kernel acts as an explicit per-mode weight over the
-    gap: <span class="tex">|\psi(\lambda_k,\tau)|</span> grows with <span class="tex">\tau</span> when
-    <span class="tex">\mathrm{Re}\,\lambda_k > 0</span> and saturates when <span class="tex">\mathrm{Re}\,\lambda_k &lt; 0</span>.</li>
-    <li><strong>No backbone JVP for LSD.</strong> For an unstructured network, <span class="tex">R^{L}</span> needs
-    <span class="tex">\partial_t X_{s,t}</span>, a forward-mode derivative through the backbone. Under the KFM it is the closed form
-    <span class="tex">M e^{\Lambda\tau}\Phi(x,s)</span>, so k-LSD costs two <span class="tex">\Phi</span>-forwards and a linear
-    readout.</li>
-    <li><strong>PSD as cheap as LSD.</strong> The expensive factor <span class="tex">\eta(s,u;x)</span> does not depend on the
-    arrival time <span class="tex">t</span>. It is computed once from two <span class="tex">\Phi</span>-forwards and reused for any
-    number of arrival times by refreshing the diagonal <span class="tex">\Psi(\Lambda,t-u)</span> alone.</li>
-  </ul>
+  <p class="table-note">Orange: the part of the interval where the loss sees the metric. Dashed: carried to <span class="tex">t</span> by the kernel.</p>
+  <p>
+    LSD, ESD and PSD all penalize projections, through <span class="tex">M</span>, of the self-consistency metrics of Theorem 5. They
+    differ only in whether they evaluate the finite-time metric <span class="tex">\eta</span> or its infinitesimal version
+    <span class="tex">r</span>, and in whether the result is carried to the end time <span class="tex">t</span> through
+    <span class="tex">\Psi(\Lambda,\cdot)</span>.
+  </p>
 
   <h3>Improved MeanFlow becomes k-iMF</h3>
   <p>
     The same lens applies to improved MeanFlow<span class="cite"><a href="#ref8">[8]</a></span>, whose residual contains the ESD
-    residual inside its stop-gradient. Under the KFM that term is expressed through the defect <span class="tex">r</span>, which gives
+    residual inside its stop-gradient. Under the KFM that term is expressed through the metric <span class="tex">r</span>, which gives
     the <strong>k-iMF</strong> objective used in our experiments:
   </p>
   <div class="eqbox"><span class="tex" data-display="1">R^{\mathrm{k\text{-}iMF}}_{s,t}(x,x_1) = v^{\theta}_{s,t}(x) - u_s(x\mid x_1) - \operatorname{sg}\big\{ v^{\theta}_{s,t}(x) - v^{\theta}_{s,s}(x) + M\,\Psi(\Lambda,\tau)\,r(x,s) \big\}.</span></div>
   <p>
-    iMF is therefore ESD with the diagonal anchored to the conditional field instead of a frozen teacher, and at
-    <span class="tex">\tau = 0</span> it collapses to plain flow matching.
+    Since <span class="tex">v^{\theta}_{s,t} - v^{\theta}_{s,s}</span> is available in closed form under the KFM, the only derivative
+    information inside the stop-gradient is <span class="tex">r(x,s)</span>, pushed through <span class="tex">M\Psi(\Lambda,\tau)</span>
+    exactly as in ESD. When the triple is self-consistent, the residual reduces to conditional flow matching on the diagonal velocity
+    <span class="tex">M\Phi</span>.
   </p>
 </section>
 
-<section id="consequences">
-  <details class="collapse">
-  <summary>
-    <div class="sec-head">
-      <span class="sec-num">06</span>
-      <h2>Structural consequences<span class="expand-hint"></span></h2>
-    </div>
-  </summary>
-  <p>Beyond training, the KFM structure has consequences an unstructured two-time network does not share.</p>
-
-  <h3>JVP-free Lagrangian self-distillation</h3>
+<section id="training">
+  <div class="sec-head">
+    <span class="sec-num">06</span>
+    <h2>Training KFMs</h2>
+  </div>
   <p>
-    The KFM Lagrangian residual is <span class="tex">R^{L}_{s,t}(x) = M\,\eta(s,t;x)</span>. Computing <span class="tex">\eta</span>
-    needs two forward passes through <span class="tex">\Phi</span>, at <span class="tex">(x,s)</span> and at
-    <span class="tex">(X_{s,t}(x),t)</span>, and no Jacobian-vector product through the backbone. Unstructured LSD needs a JVP to get
-    <span class="tex">\partial_t X_{s,t}(x)</span>, and JVPs through attention layers are a known source of numerical trouble at
-    scale.
+    A KFM is trained with the same two-term objective as an unstructured flow map. The triple <span class="tex">(M,\Lambda,\Phi)</span>,
+    with <span class="tex">M</span> and <span class="tex">\Lambda</span> constant matrices and <span class="tex">\Phi</span> a DiT, is
+    learned jointly:
   </p>
-
-  <h3>The backbone is independent of the arrival time</h3>
+  <div class="eqbox"><span class="tex" data-display="1">\mathcal{L}_{\mathrm{KFM}} = \underbrace{\mathbb{E}\big\|M\Phi(x_t,t) - u_t(x_t\mid x_1)\big\|_2^2}_{\text{on-diagonal (CFM): expressivity}} + \underbrace{\mathbb{E}_{s&lt;t}\big\|R^{\bullet}_{s,t}(x_s)\big\|_2^2}_{\text{off-diagonal (self-consistency): accuracy}} .</span></div>
   <p>
-    Because <span class="tex">\Phi</span> depends only on <span class="tex">(x,s)</span>, one backbone pass serves every arrival time:
-    once <span class="tex">\Phi(x,s)</span> is computed, any <span class="tex">t</span> costs a diagonal rescaling by
-    <span class="tex">\Psi(\Lambda,\tau)</span>. The same fact allows an exact warm start. A pretrained flow-matching velocity model
-    takes exactly the inputs <span class="tex">(x,s)</span>, so it can initialize <span class="tex">\Phi</span> directly. With
-    <span class="tex">\Lambda \approx 0</span>, the map reduces to <span class="tex">x + \tau\,v^{\mathrm{teacher}}(x,s)</span>, which is
-    exactly one explicit Euler step, not an approximation of one.
+    The two terms mirror the two requirements of Koopman learning. The first pulls <span class="tex">M\Phi</span> towards the marginal
+    velocity, so that <span class="tex">\mathrm{span}\,\Phi</span> is expressive. The second pushes the self-consistency metrics towards
+    zero and hence, by Theorem 5, <span class="tex">\mathrm{span}\,\Phi</span> towards invariance under the generator.
   </p>
-
-  <h3>Exact log-determinants</h3>
-  <p>Differentiating the KFM in <span class="tex">x</span> gives an identity-plus-low-rank Jacobian,</p>
-  <div class="eqbox"><span class="tex" data-display="1">\partial_x X_{s,t}(x) = I_d + M\,\Psi(\Lambda,\tau)\,J_{\Phi}(x,s), \qquad \log\big|\det \partial_x X_{s,t}(x)\big| = \log\big|\det\big(I_m + \Psi(\Lambda,\tau)\,J_{\Phi}(x,s)\,M\big)\big| ,</span></div>
-  <p>
-    by the matrix determinant lemma. The right-hand side is an <span class="tex">m\times m</span> determinant, computable exactly with
-    <span class="tex">m</span> JVPs; an unstructured map needs <span class="tex">d</span>. Continuous normalizing flows get likelihoods
-    by integrating a Hutchinson-estimated divergence over hundreds of steps<span class="cite"><a href="#ref15">[15]</a></span>, and
-    few-step flow maps do not inherit a valid likelihood at all; F2D2<span class="cite"><a href="#ref16">[16]</a></span> fixes this by
-    distilling an extra head. Under the KFM, the change of variables is exact for the density the sampler actually induces, with no
-    auxiliary head or loss. We state this consequence here but do not evaluate it in the paper.
-  </p>
-  </details>
+  <h3>Structural advantages</h3>
+  <ul>
+    <li><strong>No backbone derivatives in k-LSD.</strong> Under the KFM, the Lagrangian residual is
+    <span class="tex">M\,\eta(s,t;x)</span>, and <span class="tex">\partial_t X_{s,t}</span> is available in closed form. k-LSD needs no
+    <span class="tex">\nabla_x\Phi</span> or <span class="tex">\partial_s\Phi</span> terms, which makes training 1.5&times; faster than
+    LSD (Table 2) and more stable. To keep the loss from being lowered trivially by <span class="tex">M = 0</span>, the off-diagonal
+    residual uses the EMA copy of <span class="tex">M</span>, so <span class="tex">M</span> is trained only by the diagonal term.
+    k-iMF needs no such modification.</li>
+    <li><strong>One feature pass, many end times.</strong> A single evaluation of <span class="tex">\Phi(x,s)</span> gives
+    <span class="tex">X^{\mathrm{KFM}}_{s,t}(x)</span> for multiple end times with minimal additional computation, which can be exploited
+    for fine-tuning or other post-training optimization.</li>
+  </ul>
 </section>
 
 <!-- =================================================================== experiments -->
@@ -832,32 +835,37 @@
     <h2>Few-step image generation</h2>
   </div>
   <p>
-    We compare an unstructured flow map trained with improved MeanFlow (iMF) against its KFM counterpart (k-iMF) on
-    class-conditional CIFAR-10 <span class="tex">32\times32</span> and unconditional CelebA-HQ <span class="tex">256\times256</span>,
-    both trained from scratch. Only the flow-map structure changes between the two arms: the data, backbone, loss and training budget
-    are matched. Quality is measured by FID, a distance between the statistics of generated and real images (lower is better),
-    computed on 50,000 samples with a uniform sampling schedule.
+    We compare unstructured flow maps against their KFM counterparts under the LSD and iMF self-distillation losses, on
+    class-conditional CIFAR-10 <span class="tex">32\times32</span> (pixel space, DiT-S/2, guidance <span class="tex">w = 1.5</span>) and
+    unconditional CelebA-HQ <span class="tex">256\times256</span> (Stable Diffusion VAE latents, DiT-B/2), all trained from scratch on a
+    single A100. Within each pair, the data, backbone, loss and training budget are matched, so any difference can be attributed to the
+    parametrization of the flow map. FID is computed on 50,000 samples with a uniform sampling schedule (lower is better).
   </p>
   <div class="scroller">
     <table>
-      <caption>Table 2 &middot; FID (&darr;), trained from scratch</caption>
-      <thead><tr><th>Model</th><th>NFE 1</th><th>NFE 2</th><th>NFE 4</th><th>NFE 8</th><th>NFE 16</th><th>NFE 64</th></tr></thead>
+      <caption>Table 2 &middot; FID (&darr;) at matched budget, trained from scratch</caption>
+      <thead><tr><th>Model</th><th>s/step</th><th>Params</th><th>NFE 1</th><th>NFE 2</th><th>NFE 4</th><th>NFE 8</th><th>NFE 16</th><th>NFE 64</th></tr></thead>
       <tbody>
-        <tr class="grp"><th colspan="7">CIFAR-10 32&times;32 (class-conditional, <span class="tex">w = 1.5</span>)</th></tr>
-        <tr><th>iMF (unstructured)</th><td class="num">11.79</td><td class="num">8.14</td><td class="num">8.35</td><td class="num">8.35</td><td class="num">8.21</td><td class="num">7.24</td></tr>
-        <tr class="best"><th>k-iMF (ours)</th><td class="num">10.74</td><td class="num">5.86</td><td class="num">6.21</td><td class="num">6.28</td><td class="num">5.88</td><td class="num">4.88</td></tr>
-        <tr class="grp"><th colspan="7">CelebA-HQ 256&times;256 (unconditional)</th></tr>
-        <tr><th>iMF (unstructured)</th><td class="num">9.72</td><td class="num">7.65</td><td class="num">7.66</td><td class="num">7.69</td><td class="num">7.37</td><td class="num">7.30</td></tr>
-        <tr class="best"><th>k-iMF (ours)</th><td class="num">8.69</td><td class="num">6.21</td><td class="num">5.81</td><td class="num">5.79</td><td class="num">5.78</td><td class="num">5.91</td></tr>
+        <tr class="grp"><th colspan="9">CIFAR-10 32&times;32 (class-conditional, <span class="tex">w = 1.5</span>)</th></tr>
+        <tr><th>LSD</th><td class="num">0.66</td><td class="num">33.0M</td><td class="num">17.50</td><td class="num">9.58</td><td class="num">7.25</td><td class="num">7.20</td><td class="num">7.09</td><td class="num">5.87</td></tr>
+        <tr><th>k-LSD (ours)</th><td class="num">0.43</td><td class="num">32.7M</td><td class="num">8.99</td><td class="num">7.73</td><td class="num">7.97</td><td class="num">7.06</td><td class="num">6.21</td><td class="num">5.82</td></tr>
+        <tr><th>iMF</th><td class="num">0.56</td><td class="num">33.0M</td><td class="num">8.36</td><td class="num">5.36</td><td class="num">4.87</td><td class="num">4.75</td><td class="num">4.72</td><td class="num">4.67</td></tr>
+        <tr class="best"><th>k-iMF (ours)</th><td class="num">0.49</td><td class="num">32.7M</td><td class="num">8.73</td><td class="num">4.96</td><td class="num">4.77</td><td class="num">4.40</td><td class="num">4.19</td><td class="num">3.99</td></tr>
+        <tr class="grp"><th colspan="9">CelebA-HQ 256&times;256 (unconditional)</th></tr>
+        <tr><th>LSD</th><td class="num">0.45</td><td class="num">130.3M</td><td class="num">19.90</td><td class="num">14.13</td><td class="num">11.91</td><td class="num">10.80</td><td class="num">10.45</td><td class="num">9.98</td></tr>
+        <tr><th>k-LSD (ours)</th><td class="num">0.31</td><td class="num">129.5M</td><td class="num">11.63</td><td class="num">8.83</td><td class="num">7.73</td><td class="num">7.27</td><td class="num">6.97</td><td class="num">7.14</td></tr>
+        <tr><th>iMF</th><td class="num">0.51</td><td class="num">130.3M</td><td class="num">8.54</td><td class="num">6.80</td><td class="num">6.56</td><td class="num">6.46</td><td class="num">6.30</td><td class="num">6.13</td></tr>
+        <tr class="best"><th>k-iMF (ours)</th><td class="num">0.41</td><td class="num">129.5M</td><td class="num">8.98</td><td class="num">6.11</td><td class="num">5.63</td><td class="num">5.55</td><td class="num">5.60</td><td class="num">5.71</td></tr>
       </tbody>
     </table>
   </div>
+  <p class="table-note">&ldquo;s/step&rdquo; is the wall-clock time in seconds of one training gradient step on a batch.</p>
   <p>
-    Without a pretrained flow model to start from, the KFM structure is the better inductive bias outright. k-iMF has a lower FID than
-    iMF at every NFE on both datasets. At a single step it improves FID by 9&ndash;11% (11.79 &rarr; 10.74 on CIFAR-10, 9.72 &rarr;
-    8.69 on CelebA-HQ). From 2 NFE on, the gap widens to 19&ndash;33%, and k-iMF at 2 NFE already beats iMF at 64 NFE (5.86 vs. 7.24
-    on CIFAR-10, 6.21 vs. 7.30 on CelebA-HQ). Both arms gain most from the first composition, 1 &rarr; 2 NFE, and are nearly flat
-    afterwards.
+    KFMs achieve competitive 1-NFE performance and improve on their unstructured counterparts as the NFEs grow, on both datasets.
+    k-iMF gives the best generative performance throughout: from 2 NFE on it has a lower FID than iMF at every NFE on both datasets
+    (e.g. 3.99 vs. 4.67 on CIFAR-10 and 5.71 vs. 6.13 on CelebA-HQ at 64 NFE), while at 1 NFE iMF is slightly ahead. k-LSD
+    improves substantially on LSD at 1 NFE (8.99 vs. 17.50 on CIFAR-10, 11.63 vs. 19.90 on CelebA-HQ), and every KFM arm takes less
+    time per training step than its unstructured counterpart.
   </p>
 </section>
 
@@ -866,11 +874,84 @@
     <span class="sec-num">08</span>
     <h2>Samples</h2>
   </div>
-  <div class="draft"><span class="tag">To add</span>
-    <p>Sample grids for CIFAR-10 and CelebA-HQ at 1, 2 and 4 NFE, iMF next to k-iMF, from the same noise seeds.</p>
+  <p>
+    Samples as a function of the number of sampling steps <span class="tex">N</span>, using the same eight noise draws for every model.
+    Rows are <span class="tex">N = 1, 2, 4, 8, 16</span> from top to bottom; within each pair the unstructured flow map is on the left
+    and its KFM counterpart on the right.
+  </p>
+  <figure class="paper-fig">
+    <p class="samples-head">CIFAR-10: LSD vs. k-LSD</p>
+    <div class="samples">
+      <figure><div class="lbl">LSD</div><img src="figures/samples_cifar_lsd.png" alt="CIFAR-10 samples from LSD at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+      <figure><div class="lbl">k-LSD (ours)</div><img src="figures/samples_cifar_klsd.png" alt="CIFAR-10 samples from k-LSD at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+    </div>
+    <p class="samples-head">CIFAR-10: iMF vs. k-iMF</p>
+    <div class="samples">
+      <figure><div class="lbl">iMF</div><img src="figures/samples_cifar_imf.png" alt="CIFAR-10 samples from iMF at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+      <figure><div class="lbl">k-iMF (ours)</div><img src="figures/samples_cifar_kimf.png" alt="CIFAR-10 samples from k-iMF at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+    </div>
+    <p class="samples-head">CelebA-HQ: iMF vs. k-iMF</p>
+    <div class="samples">
+      <figure><div class="lbl">iMF</div><img src="figures/samples_celeba_imf.png" alt="CelebA-HQ samples from iMF at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+      <figure><div class="lbl">k-iMF (ours)</div><img src="figures/samples_celeba_kimf.png" alt="CelebA-HQ samples from k-iMF at 1, 2, 4, 8 and 16 steps" loading="lazy"></figure>
+    </div>
+    <figcaption><span class="fignum">Figure 5.</span> <strong>Progressive refinement.</strong> Rows are
+    <span class="tex">N = 1, 2, 4, 8, 16</span> sampling steps; each column uses the same noise draw across all models.</figcaption>
+  </figure>
+</section>
+
+<section id="modes">
+  <div class="sec-head">
+    <span class="sec-num">09</span>
+    <h2>Interpreting the Koopman modes</h2>
+  </div>
+  <p>
+    As in the Koopman analysis of fluid flows, the learned modes and eigenvalues of a KFM decompose a few-step generative model into
+    interpretable components. The KFM is itself a Koopman mode decomposition of its diagonal velocity
+    <span class="tex">v^{\mathrm{KFM}}_{s,s} = M\Phi</span>. For the one-step k-iMF model on CelebA-HQ, <span class="tex">\Phi</span> has
+    769 eigenfunctions per token; excluding the constant mode leaves 768. With <span class="tex">m_k</span> the
+    <span class="tex">k</span>-th column of <span class="tex">M</span>,
+  </p>
+  <div class="eqbox"><span class="tex" data-display="1">X^{\mathrm{KFM}}_{0,1}(x_0) = x_0 + \sum_k c_k(x_0), \qquad c_k(x_0) := \psi(\lambda_k,1)\,m_k\,\phi_k(x_0,0) ,</span></div>
+  <p>so each sample is a sum of mode contributions that can be measured or removed one at a time. The modes fall into four classes:</p>
+  <ul>
+    <li><strong>Dead modes.</strong> Mode energies form two groups about five orders of magnitude apart. The 322 modes with energy
+    below <span class="tex">10^{-5}</span> are dead: removing them changes the generated latents by 0.17%, with no visible change.</li>
+    <li><strong>Noise-canceling modes.</strong> For 60 modes, an affine fit to the noise at the same token explains more than half the
+    eigenfunction's variance. They carry 62% of the total energy. Setting them to zero leaves the noise in the sample; replacing them by
+    their affine fit restores the clean sample.</li>
+    <li><strong>Structure modes.</strong> The remaining modes are split by how fast they act, <span class="tex">\mathrm{Re}\,\lambda_k</span>.
+    The 266 slow modes (<span class="tex">\mathrm{Re}\,\lambda_k \le 2</span>) produce a smooth face with its identity, pose and lighting.</li>
+    <li><strong>Detail modes.</strong> The 120 fast modes (<span class="tex">\mathrm{Re}\,\lambda_k > 2</span>) add hair, skin texture
+    and sharp eyes; removing them leaves a smooth version of the same face.</li>
+  </ul>
+  <figure class="paper-fig">
+    <img src="figures/mode_ablation.jpg" alt="Four rows of six CelebA-HQ faces: the full model; noise-canceling modes set to zero, which leaves a noisy image; noise-canceling modes replaced by a linear function of the noise, which restores the face; and detail modes removed, which gives a smooth face" loading="lazy" style="max-width:min(54rem,100%)">
+    <figcaption><span class="fignum">Figure 6.</span> <strong>Ablating Koopman mode classes</strong> in one-step k-iMF on CelebA-HQ.
+    Rows: (i) full model, (ii) noise-canceling modes set to zero, (iii) noise-canceling modes replaced by a linear function of the noise
+    <span class="tex">x_0</span>, (iv) detail modes removed. Each column uses the same noise sample.</figcaption>
+  </figure>
+  <div class="scroller">
+    <table>
+      <caption>Table 3 &middot; Classes of Koopman modes in one-step k-iMF on CelebA-HQ</caption>
+      <thead><tr><th>Class</th><th>Modes</th><th>Share of energy</th><th>Rule</th></tr></thead>
+      <tbody>
+        <tr><th>dead</th><td class="num">322</td><td class="num">0.0%</td><td class="math"><span class="tex">E_k &lt; 10^{-5}</span></td></tr>
+        <tr><th>noise-canceling</th><td class="num">60</td><td class="num">61.8%</td><td class="math">not dead, <span class="tex">R^2_k > 0.5</span></td></tr>
+        <tr><th>structure</th><td class="num">266</td><td class="num">23.8%</td><td class="math">remaining, <span class="tex">\mathrm{Re}\,\lambda_k \le 2</span></td></tr>
+        <tr><th>detail</th><td class="num">120</td><td class="num">14.4%</td><td class="math">remaining, <span class="tex">\mathrm{Re}\,\lambda_k > 2</span></td></tr>
+      </tbody>
+    </table>
   </div>
   <figure class="paper-fig">
-    <div class="fig-placeholder">Sample grid: CIFAR-10 and CelebA-HQ at 1, 2 and 4 NFE (iMF vs. k-iMF)</div>
+    <div class="energy">
+      <figure><img src="figures/energy_noise_cancel.png" alt="Mean energy map of the noise-canceling modes on the 16 by 16 token grid, with no facial pattern" loading="lazy"><div class="lbl">noise-canceling</div></figure>
+      <figure><img src="figures/energy_structure.png" alt="Mean energy map of the structure modes, following the layout of a face" loading="lazy"><div class="lbl">structure</div></figure>
+      <figure><img src="figures/energy_detail.png" alt="Mean energy map of the detail modes, concentrated at the eyes and the hair" loading="lazy"><div class="lbl">detail</div></figure>
+    </div>
+    <figcaption><span class="fignum">Figure 7.</span> <strong>Where each class acts.</strong> Mean output energy per token of each
+    class over 200 samples, on the <span class="tex">16\times16</span> token grid. Structure-mode energy follows the layout of the face,
+    detail-mode energy concentrates at the eyes and the hair, and the noise-canceling modes show no facial pattern.</figcaption>
   </figure>
 </section>
 
@@ -884,35 +965,24 @@
   </summary>
   <h3>Flow maps and few-step models</h3>
   <p>
-    Boffi et al.<span class="cite"><a href="#ref4">[4]</a><a href="#ref5">[5]</a></span> give the framework this work builds on: the
-    Lagrangian, Eulerian and semigroup characterizations of a two-time flow map, the self-distillation losses they induce, and the
-    observation that consistency models<span class="cite"><a href="#ref7">[7]</a></span> and shortcut
-    models<span class="cite"><a href="#ref17">[17]</a></span> are special cases. Progressive
-    distillation<span class="cite"><a href="#ref18">[18]</a></span> queries the map only on a fixed halving schedule. MeanFlow and
-    improved MeanFlow<span class="cite"><a href="#ref6">[6]</a><a href="#ref8">[8]</a></span> train the average-velocity form of the same
-    map and are what k-iMF modifies. Align Your Flow<span class="cite"><a href="#ref19">[19]</a></span> generalizes the LSD/ESD/PSD
-    family to a continuous-time objective and scales flow-map distillation to large text-to-image backbones. All of these, ours
-    included, are stated for an otherwise unstructured two-time network; none asks how the arrival time should enter the
-    architecture, which is the question this work answers.
-  </p>
-  <h3>Converting pretrained flow models into flow maps</h3>
-  <p>
-    Decoupled MeanFlow<span class="cite"><a href="#ref20">[20]</a></span> conditions the final blocks of a pretrained diffusion
-    transformer on the arrival time, and CMT<span class="cite"><a href="#ref21">[21]</a></span> inserts a trajectory-consistent
-    mid-training stage between diffusion pretraining and flow-map post-training. Both show convincingly that warm-starting beats
-    training from scratch, which we do not contest. The KFM warm start is complementary and narrower: the teacher initializes
-    <span class="tex">\Phi</span> exactly, and the Koopman structure adds amortization over arrival times and a JVP-free Lagrangian loss,
-    neither of which a retrofitted backbone has.
+    Consistency models<span class="cite"><a href="#ref7">[7]</a></span> learn a one-time map from any initial time to the data
+    endpoint, by distillation or directly from data, and sCM<span class="cite"><a href="#ref16">[16]</a></span> scales them to
+    billion-parameter models by stabilizing the time conditioning and loss weighting. Consistency trajectory
+    models<span class="cite"><a href="#ref15">[15]</a></span> first learned the full two-time map. Boffi et
+    al.<span class="cite"><a href="#ref4">[4]</a><a href="#ref5">[5]</a></span> give the framework this work builds on: it contains the
+    Lagrangian, Eulerian and progressive self-distillation objectives, and recovers consistency, shortcut<span class="cite"><a href="#ref17">[17]</a></span>
+    and progressive distillation<span class="cite"><a href="#ref18">[18]</a></span> models as special cases. MeanFlow and improved
+    MeanFlow<span class="cite"><a href="#ref6">[6]</a><a href="#ref8">[8]</a></span> are variants of the ESD objective with competitive
+    1-NFE image generation. All of these parametrize the flow map with an unstructured network.
   </p>
   <h3>Koopman-structured generative models</h3>
   <p>
-    Three recent works bring Koopman operators to generative modeling, each targeting a different object. Berman et
-    al.<span class="cite"><a href="#ref22">[22]</a></span> distill a diffusion model into an encoder, one linear operator and a decoder;
-    Turan et al.<span class="cite"><a href="#ref23">[23]</a></span> lift a conditional flow-matching model into a Koopman space with one
-    global linear operator; and Bai et al.<span class="cite"><a href="#ref24">[24]</a></span> decompose diffusion dynamics into
-    scale-specific Koopman subspaces. All three distill a pretrained model through an encoder&ndash;decoder or a single global lifting.
-    None writes the two-time flow map itself, so none obtains the LSD/ESD/PSD/iMF identities, the identity-plus-low-rank Jacobian, or
-    departure-time-only amortization, and none trains from scratch without a teacher.
+    Koopman theory has also been applied to generative modeling by Berman et al.<span class="cite"><a href="#ref19">[19]</a></span>,
+    Turan et al.<span class="cite"><a href="#ref20">[20]</a></span> and Bai et al.<span class="cite"><a href="#ref21">[21]</a></span>, with an
+    emphasis on using the spectral structure of the Koopman operator to interpret the learned models. Each distills a pretrained
+    diffusion or flow model to find a Koopman representation of the dynamics, and thus cannot be trained from scratch. In robotics,
+    KoopmanFlow<span class="cite"><a href="#ref22">[22]</a></span> builds a one-step generative control policy motivated by Koopman
+    theory, but leaves the dependence of the policy on the generation time unstructured.
   </p>
   </details>
 </section>
@@ -922,16 +992,16 @@
     <h2>Conclusion and next steps</h2>
   </div>
   <p>
-    Koopman Flow Maps are a structured parametrization of the two-time flow map: a backbone conditioned only on the departure time
-    produces features that a closed-form diagonal kernel with a learned spectrum carries to the arrival time. Time&ndash;state separable
-    flow maps, which include the KFM, are dense among continuous flow maps, so the structure costs no expressivity. Under it, the
-    Lagrangian, Eulerian, progressive and mean-flow objectives become projections of a single self-consistency defect. Trained from
-    scratch with matched backbones and budgets, KFMs beat unstructured flow maps at every NFE on CIFAR-10 and CelebA-HQ.
+    Koopman Flow Maps are a structured parametrization for building few-step generative models. They recast the standard
+    self-distillation objectives as projections of self-consistency metrics, and achieve competitive generative performance over
+    unstructured flow maps when trained from scratch. Their Koopman modes give a way to inspect what a generative model has learned.
   </p>
   <p>
-    The structure also removes the backbone JVP from Lagrangian self-distillation, lets one backbone pass serve every arrival time,
-    and gives exact one-step log-densities. Scaling KFMs to larger models and datasets, and evaluating these likelihoods, are the
-    natural next steps.
+    Our experiments use small models and datasets; we hypothesize that the benefit of the Koopman structure grows with the difficulty of
+    the generation task, and testing KFMs at larger scale is a natural next step. KFMs are trained with standard flow map losses and do
+    not yet exploit learning algorithms developed for Koopman approximation, such as subspace-invariance objectives. The connection runs
+    both ways: objectives such as LSD and iMF, applied with Diffusion Transformers, may improve Koopman learning for dynamical systems in
+    control. Finally, we intend to use the Koopman modes of KFMs in applications in biology, robotics and control.
   </p>
 </section>
 
@@ -939,12 +1009,14 @@
   <div class="sec-head">
     <h2>Citation</h2>
   </div>
-  <!-- TODO: update the venue and year once the paper is posted -->
 <pre class="bibtex">@article{shah2026koopmanflowmaps,
   title   = {Koopman Flow Maps: Mode Structure for Flow Map Matching},
   author  = {Shah, Dhruv and Cort{\'e}s, Jorge},
-  journal = {In preparation},
-  year    = {2026}
+  journal = {Submitted to Learning for Dynamics and Control (L4DC)},
+  year    = {2026},
+  eprint  = {2612.14356},
+  archivePrefix = {arXiv},
+  url     = {https://arxiv.org/abs/2612.14356}
 }</pre>
 </section>
 
@@ -979,23 +1051,20 @@
       <a class="src" href="https://arxiv.org/abs/1712.09707">arxiv.org/abs/1712.09707</a></li>
     <li id="ref14">Dhruv Shah, Jorge Cort&eacute;s. <em>Subspace Pruning via Principal Vectors for Accurate Koopman-Based Approximations.</em> 2026.
       <a class="src" href="https://arxiv.org/abs/2605.13135">arxiv.org/abs/2605.13135</a></li>
-    <li id="ref15">Will Grathwohl, Ricky T. Q. Chen, Jesse Bettencourt, Ilya Sutskever, David Duvenaud. <em>FFJORD: Free-form Continuous Dynamics for Scalable Reversible Generative Models.</em> ICLR 2019.
-      <a class="src" href="https://arxiv.org/abs/1810.01367">arxiv.org/abs/1810.01367</a></li>
-    <li id="ref16">Xinyue Ai, Yutong He, Albert Gu, Ruslan Salakhutdinov, J. Zico Kolter, Nicholas M. Boffi, Max Simchowitz. <em>Joint Distillation for Fast Likelihood Evaluation and Sampling in Flow-Based Models.</em> ICLR 2026.</li>
+    <li id="ref15">Dongjun Kim, Chieh-Hsin Lai, Wei-Hsiang Liao, Naoki Murata, Yuhta Takida, Toshimitsu Uesaka, Yutong He, Yuki Mitsufuji, Stefano Ermon. <em>Consistency Trajectory Models: Learning Probability Flow ODE Trajectory of Diffusion.</em> ICLR 2024.
+      <a class="src" href="https://arxiv.org/abs/2310.02279">arxiv.org/abs/2310.02279</a></li>
+    <li id="ref16">Cheng Lu, Yang Song. <em>Simplifying, Stabilizing and Scaling Continuous-Time Consistency Models.</em> ICLR 2025.
+      <a class="src" href="https://arxiv.org/abs/2410.11081">arxiv.org/abs/2410.11081</a></li>
     <li id="ref17">Kevin Frans, Danijar Hafner, Sergey Levine, Pieter Abbeel. <em>One Step Diffusion via Shortcut Models.</em> ICLR 2025.
       <a class="src" href="https://arxiv.org/abs/2410.12557">arxiv.org/abs/2410.12557</a></li>
     <li id="ref18">Tim Salimans, Jonathan Ho. <em>Progressive Distillation for Fast Sampling of Diffusion Models.</em> ICLR 2022.
       <a class="src" href="https://arxiv.org/abs/2202.00512">arxiv.org/abs/2202.00512</a></li>
-    <li id="ref19">Amirmojtaba Sabour, Sanja Fidler, Karsten Kreis. <em>Align Your Flow: Scaling Continuous-Time Flow Map Distillation.</em> 2025.
-      <a class="src" href="https://arxiv.org/abs/2506.14603">arxiv.org/abs/2506.14603</a></li>
-    <li id="ref20">Kyungmin Lee, Sihyun Yu, Jinwoo Shin. <em>Decoupled MeanFlow: Turning Flow Models into Flow Maps for Accelerated Sampling.</em> ICLR 2026.
-      <a class="src" href="https://arxiv.org/abs/2510.24474">arxiv.org/abs/2510.24474</a></li>
-    <li id="ref21">Zheyuan Hu, Chieh-Hsin Lai, Yuki Mitsufuji, Stefano Ermon. <em>CMT: Mid-Training for Efficient Learning of Consistency, Mean Flow, and Flow Map Models.</em> ICLR 2026.
-      <a class="src" href="https://arxiv.org/abs/2509.24526">arxiv.org/abs/2509.24526</a></li>
-    <li id="ref22">Nimrod Berman, Ilan Naiman, Moshe Eliasof, Hedi Zisling, Omri Azencot. <em>One-Step Offline Distillation of Diffusion-based Models via Koopman Modeling.</em> NeurIPS 2025.</li>
-    <li id="ref23">Erkan Turan, Aristotelis Siozopoulos, Louis Martinez, Julien Gaubil, Emery Pierson, Maks Ovsjanikov. <em>Unfolding Generative Flows with Koopman Operators: Trajectory-Preserving Linearization.</em> 2025.
-      <a class="src" href="https://arxiv.org/abs/2506.22304">arxiv.org/abs/2506.22304</a></li>
-    <li id="ref24">Hanru Bai, Weiyang Ding, Difan Zou. <em>Hierarchical Koopman Diffusion: Fast Generation with Interpretable Diffusion Trajectory.</em> NeurIPS 2025.</li>
+    <li id="ref19">Nimrod Berman, Ilan Naiman, Moshe Eliasof, Hedi Zisling, Omri Azencot. <em>One-Step Offline Distillation of Diffusion-based Models via Koopman Modeling.</em> NeurIPS 2025.</li>
+    <li id="ref20">Erkan Turan, Aristotelis Siozopoulos, Louis Martinez, Julien Gaubil, Emery Pierson, Maks Ovsjanikov. <em>Unfolding Generative Flows with Koopman Operators: Trajectory-Preserving Linearization.</em> ICML 2026.
+      <a class="src" href="https://openreview.net/forum?id=yKgAjMNkQO">openreview.net/forum?id=yKgAjMNkQO</a></li>
+    <li id="ref21">Hanru Bai, Weiyang Ding, Difan Zou. <em>Hierarchical Koopman Diffusion: Fast Generation with Interpretable Diffusion Trajectory.</em> NeurIPS 2025.</li>
+    <li id="ref22">C. Yao, G. Wang, K. Kang, et al. <em>KoopmanFlow: Spectrally Decoupled Generative Control Policy via Koopman Structural Bias.</em> 2026.
+      <a class="src" href="https://arxiv.org/abs/2603.13781">arxiv.org/abs/2603.13781</a></li>
   </ol>
 </section>
 
